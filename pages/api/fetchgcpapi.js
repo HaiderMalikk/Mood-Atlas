@@ -5,7 +5,7 @@ import axios from 'axios';
 export default async function handler(req, res) {
   try {
     const response = {
-        key: process.env.GOOGLE_MAPS_BROWSER_API_KEY,
+        key: process.env.MY_SECRET_GOOGLE_MAPS_API_KEY,
         id: process.env.MY_SECRET_GOOGLE_MAPS_MAP_ID,
     };
 

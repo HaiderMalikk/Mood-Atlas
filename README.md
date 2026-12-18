@@ -38,12 +38,11 @@
 Place search uses Places API (New) and an Upstash Redis-backed rate limit shared across serverless instances. Configure the following environment variables locally and on Vercel before deploying:
 
 - `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`: REST credentials for an Upstash Redis database. Place searches return 503 when the limiter is unconfigured or unavailable.
-- `MY_SECRET_GOOGLE_MAPS_API_KEY`: server-only key for Places API (New). The previous key was exposed to browsers and should be rotated in Google Cloud.
-- `GOOGLE_MAPS_BROWSER_API_KEY`: a separate browser key for Maps JavaScript and place photos. Restrict its allowed websites and APIs in Google Cloud; browser keys are visible to users and referrer restrictions are not a complete defense against abuse.
+- `MY_SECRET_GOOGLE_MAPS_API_KEY`: Google Maps and Places API key used by both the browser and the server. It is visible to browser users; restrict and monitor its use in Google Cloud.
 
 The endpoint allows 45 requests per client IP per minute and 900 requests globally per hour; one search can make nine requests. These limits can be adjusted in the endpoint. On Vercel the client address comes from its trusted `x-real-ip` header; other deployments use the direct connection address and may need a trusted-proxy configuration.
 
-In Google Cloud, set an appropriate per-method quota for Nearby Search (New), restrict and monitor both keys, and configure billing alerts. The application limits cover this endpoint only, not direct use of a browser key or other Google APIs; quota limits and alerts are not a guaranteed monetary spending cap.
+In Google Cloud, set an appropriate per-method quota for Nearby Search (New), restrict and monitor the key, and configure billing alerts. The application limits cover this endpoint only, not direct use of the browser-visible key or other Google APIs; quota limits and alerts are not a guaranteed monetary spending cap.
 
 ## Project Structure
 -**Not including the default Next.js files/ untouched files**

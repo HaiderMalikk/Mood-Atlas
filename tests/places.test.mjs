@@ -239,16 +239,12 @@ test('local requests cannot spoof a client IP with forwarded headers', async (t)
   assert.ok(checks[0].key.endsWith(':127.0.0.1'));
 });
 
-test('browser configuration never exposes the server Places API key', async (t) => {
-  const previousServer = process.env.MY_SECRET_GOOGLE_MAPS_API_KEY;
-  const previousBrowser = process.env.GOOGLE_MAPS_BROWSER_API_KEY;
-  process.env.MY_SECRET_GOOGLE_MAPS_API_KEY = 'server-secret';
-  process.env.GOOGLE_MAPS_BROWSER_API_KEY = 'browser-key';
+test('browser configuration returns the configured Google Maps API key', async (t) => {
+  const previousKey = process.env.MY_SECRET_GOOGLE_MAPS_API_KEY;
+  process.env.MY_SECRET_GOOGLE_MAPS_API_KEY = 'browser-key';
   t.after(() => {
-    if (previousServer === undefined) delete process.env.MY_SECRET_GOOGLE_MAPS_API_KEY;
-    else process.env.MY_SECRET_GOOGLE_MAPS_API_KEY = previousServer;
-    if (previousBrowser === undefined) delete process.env.GOOGLE_MAPS_BROWSER_API_KEY;
-    else process.env.GOOGLE_MAPS_BROWSER_API_KEY = previousBrowser;
+    if (previousKey === undefined) delete process.env.MY_SECRET_GOOGLE_MAPS_API_KEY;
+    else process.env.MY_SECRET_GOOGLE_MAPS_API_KEY = previousKey;
   });
   const res = apiResponse();
 
