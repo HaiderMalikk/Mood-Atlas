@@ -73,7 +73,8 @@ const WelcomePage = () => {
       picture: result.photoReference || "", // If no photoReference, leave empty to prevent errors as we have a default if empty
       reviews: result.reviews || "No reviews available",
       matchscore: result.matchpercentage || 0,
-      coordinates: result.coordinates || null
+      coordinates: result.coordinates || null,
+      openingHoursUnknown: result.openingHoursUnknown || false
     });
   
     if (result.coordinates) {
@@ -230,6 +231,7 @@ const WelcomePage = () => {
           reviews={processedData.reviews}
           matchscore={processedData.matchscore}
           coordinates={processedData.coordinates}
+          openingHoursUnknown={processedData.openingHoursUnknown}
         />
       </div>
     </div>

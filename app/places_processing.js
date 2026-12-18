@@ -58,10 +58,11 @@ export async function processInputs(mood, hobby, activity, userCoordinates, radi
                               : "No photo available will be set to default in page.js.";
       const coordinates = finalPlace.location;
       const reviews = finalPlace.rating;
+      const openingHoursUnknown = gonow && typeof finalPlace.currentOpeningHours?.openNow !== 'boolean';
 
       console.log(`Final Processed Place: Name - ${title}, Address - ${address}, Photo URL - ${photoReference}, coordinates - lat: ${coordinates.lat}, lng: ${coordinates.lng}, reviews - ${reviews} matchpercentage - ${matchpercentage}%`);
       console.log("Sending final place to page for rendering");
-      return { name: title, address: address, photoReference: photoReference, coordinates: coordinates, reviews: reviews, matchpercentage: matchpercentage};
+      return { name: title, address: address, photoReference: photoReference, coordinates: coordinates, reviews: reviews, matchpercentage: matchpercentage, openingHoursUnknown: openingHoursUnknown};
 
     } else {
       console.warn("No places found for the given coordinates.", places);
@@ -73,6 +74,12 @@ export async function processInputs(mood, hobby, activity, userCoordinates, radi
     }
   } catch (error) {
     console.error("Error processing inputs in processInputs:", error);
+    if (error.response?.status === 429 || error.response?.status === 503) {
+      return {
+        name: error.response.status === 429 ? 'Too many searches' : 'Place search unavailable',
+        address: 'Please try again later.',
+      };
+    }
     return {
       name: `Error retrieving places for your mood: "${mood}".`,
       address: `Error retrieving places for your hobby: "${hobby}".`,
