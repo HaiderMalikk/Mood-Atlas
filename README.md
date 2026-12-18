@@ -33,6 +33,18 @@
 - **Google Places API**: Fetches information about places, such as names, addresses, reviews, and images, to enhance user experience by providing more details about recommended locations.
 - **ChatGPT’s LLM (Large Language Model)**: A powerful AI language model by OpenAI used to process and generate human-like responses to user input, providing personalized recommendations.
 
+## Place Search Protection
+
+Place search uses Places API (New) and an Upstash Redis-backed rate limit shared across serverless instances. Configure the following environment variables locally and on Vercel before deploying:
+
+- `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`: REST credentials for an Upstash Redis database. Place searches return 503 when the limiter is unconfigured or unavailable.
+- `MY_SECRET_GOOGLE_MAPS_API_KEY`: server-only key for Places API (New). The previous key was exposed to browsers and should be rotated in Google Cloud.
+- `GOOGLE_MAPS_BROWSER_API_KEY`: a separate browser key for Maps JavaScript and place photos. Restrict its allowed websites and APIs in Google Cloud; browser keys are visible to users and referrer restrictions are not a complete defense against abuse.
+
+The endpoint allows 45 requests per client IP per minute and 900 requests globally per hour; one search can make nine requests. These limits can be adjusted in the endpoint. On Vercel the client address comes from its trusted `x-real-ip` header; other deployments use the direct connection address and may need a trusted-proxy configuration.
+
+In Google Cloud, set an appropriate per-method quota for Nearby Search (New), restrict and monitor both keys, and configure billing alerts. The application limits cover this endpoint only, not direct use of a browser key or other Google APIs; quota limits and alerts are not a guaranteed monetary spending cap.
+
 ## Project Structure
 -**Not including the default Next.js files/ untouched files**
 ```
@@ -52,7 +64,7 @@ MOOD-ATLAS/
 ├── pages/api                     # main application api endpoints (basically the server files that make api requests for us so we dont have too do it in the frondend, avoids CORS issues)
 │   ├── fetchLLMresponse.js       # this is where the api call is made to the Open AI Api to get final answer 
 │   ├── fetchPlaces.js            # contains the api endpoint for fetching places from google places api
-│   └── fetchgcpapi.js            # Fetches GCP api keys for places and maps so we dont expose env variables to frontend
+│   └── fetchgcpapi.js            # Provides the browser-restricted Maps key and map ID
 ├── public/                       # contains all the static assets like images etc                
 ├── utils/                        # contains utility functions used throughout the app like global colors etc
 ├── babel.config.js               # babel config for website setting and controlling things like the console in the browser
@@ -183,8 +195,10 @@ This engine performs **$(\text{X} \cdot \text{N})$** searches, where:
 - **X** is the number of places retrieved at each location which is **n** = (20).
 
 After gathering all places:
-1. **Remove duplicate places** to avoid redundant results in cases where two offsets overlap.
-2. **Remove Closed Places (optional)** when "go now" is enabled, keep only places with `currentOpeningHours.openNow === true`. Closed places and places with unknown opening hours are excluded. When disabled, opening hours do not affect results. The API requests `places.currentOpeningHours`, which can affect Google Places API billing.
+1. **Remove closed places (optional)** when "go now" is enabled, exclude places known to be closed. Places with unknown opening hours remain eligible and are labeled as such when recommended. When disabled, opening hours do not affect results.
+2. **Remove duplicate places** by Google place ID to avoid redundant results where offsets overlap, while keeping different venues with the same name. A confirmed-open result is preferred over an unknown-hours result for the same place in "go now" mode. Places without IDs are kept separately.
+
+The API requests `places.currentOpeningHours` only when "go now" is enabled. Google supplies `openNow` for the current time; no user time-zone conversion is needed. Note that `places.rating` is requested in both modes and also triggers the Nearby Search Enterprise SKU, so omitting opening hours alone does not lower the billing tier. See [Google's field-mask pricing](https://developers.google.com/maps/documentation/places/web-service/nearby-search#fieldmask).
 
 ---
 

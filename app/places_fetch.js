@@ -41,18 +41,24 @@ export async function fetchPlaces(userCoordinates, radius, gonow) {
 
   console.log(`Searching with new offsets: Lat offset: ${latoffset} Lng offset: ${lngoffset}`);
   
-  // Function to remove duplicates based on displayName
   function removeDuplicates(places) {
-    console.log("Removing duplicates based on displayName");
+    console.log("Removing duplicates based on place ID");
     const uniquePlaces = [];
-    const placeNames = new Set();
+    const placeIndexes = new Map();
   
     for (const place of places) {
-      // Ensure displayName exists before accessing its text
-      if (place && place.displayName.text && !placeNames.has(place.displayName.text)) {
-        uniquePlaces.push(place);
-        placeNames.add(place.displayName.text);
+      if (!place?.displayName?.text) continue;
+
+      if (place.id && placeIndexes.has(place.id)) {
+        const index = placeIndexes.get(place.id);
+        if (gonow && uniquePlaces[index].currentOpeningHours?.openNow !== true && place.currentOpeningHours?.openNow === true) {
+          uniquePlaces[index] = place;
+        }
+        continue;
       }
+
+      if (place.id) placeIndexes.set(place.id, uniquePlaces.length);
+      uniquePlaces.push(place);
     }
   
     return uniquePlaces;
@@ -62,8 +68,7 @@ export async function fetchPlaces(userCoordinates, radius, gonow) {
   function removeclosedplaces(places) {
     if (gonow) {
       console.log("Removing closed places");
-      // Filter out places that are not open
-      return places.filter(place => place.currentOpeningHours?.openNow === true);
+      return places.filter(place => place?.currentOpeningHours?.openNow !== false);
     }
     // If gonow is false, return the places as is
     return places;
@@ -92,6 +97,7 @@ export async function fetchPlaces(userCoordinates, radius, gonow) {
       lat: adjustedLat,
       lng: adjustedLng,
       radius: (radius * 1000) / 2, // Convert to meters and divide by 2 for half the radius see read me for more info
+      gonow,
     };
 
     // call api with the new parameters
@@ -108,6 +114,7 @@ export async function fetchPlaces(userCoordinates, radius, gonow) {
       return data.places || [];
     } catch (error) {
       console.error('Error fetching places:', error);
+      if (error.response?.status === 429 || error.response?.status === 503) throw error;
       return [];
     }
   }
@@ -148,10 +155,7 @@ export async function fetchPlaces(userCoordinates, radius, gonow) {
   // it will still add the ofset but to this new users location, be careful of user radius and time for each fetch  
   */
 
-  // Remove duplicates before returning
-  const uniqueResults = removeDuplicates(allResults);
-  // remove closed places
-  const finalResults = removeclosedplaces(uniqueResults);
+  const finalResults = removeDuplicates(removeclosedplaces(allResults));
 
   console.log(`Finished fetching all places. Total places fetched: ${allResults.length}`);
   console.log(`Total unique places fetched: ${finalResults.length}`);

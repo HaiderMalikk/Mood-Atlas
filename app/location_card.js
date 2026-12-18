@@ -3,7 +3,7 @@ import Image from 'next/image';
 import logo from '../public/logo.png';
 import linklogog from '../public/linkgrey.png';
 
-export function LocationCard({ title, description, picture, reviews, matchscore, coordinates }) {
+export function LocationCard({ title, description, picture, reviews, matchscore, coordinates, openingHoursUnknown }) {
   let formattedreviews = '';
   if (reviews){
     formattedreviews = 'Reviews: ' + reviews + " ⭐️";
@@ -51,6 +51,7 @@ export function LocationCard({ title, description, picture, reviews, matchscore,
             </div>
             <h2 className="map-title">{title}</h2>
             <p className="map-description">{description}</p>
+            {openingHoursUnknown && <p className="map-description">Opening hours unknown</p>}
             <p className="map-description">{formattedreviews}</p>
             <p className="map-description">{formattedscore}</p>
           </div>
