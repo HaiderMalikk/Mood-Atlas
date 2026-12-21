@@ -47,7 +47,8 @@ export default async function handler(req, res) {
     // Make the API call to OpenAI
     const chatCompletion = await client.chat.completions.create({
       messages: [{ role: 'user', content: prompt }],
-      model: 'gpt-4o-mini',
+      model: 'gpt-6-luna', // gpt-4o-mini retires 14 Jan 2027
+      reasoning_effort: 'low', // low is cheap
     });
 
     // Return the result

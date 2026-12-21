@@ -126,7 +126,8 @@ fucntion handler(req, res)
     // Make the API call to OpenAI
     const chatCompletion = await client.chat.completions.create({
         messages: [{ role: 'user', content: prompt }],
-        model: 'gpt-4o-mini',
+        model: 'gpt-6-luna',
+        reasoning_effort: 'low',
     });
     const message = chatCompletion;
     res.status(200).json({ result: message });
